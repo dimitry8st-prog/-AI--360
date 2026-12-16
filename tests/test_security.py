@@ -49,3 +49,14 @@ async def test_stub_provider_does_not_invent_rules():
 
 def test_llm_disabled_by_default_in_tests():
     assert get_settings().llm_is_live is False
+
+
+def test_production_blocks_demo_seed_and_short_secrets():
+    import pytest
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="SEED_ON_START"):
+        Settings(app_env="prod", secret_key="x" * 40, seed_on_start=True)
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(app_env="prod", secret_key="short")
+    assert Settings(app_env="demo", seed_on_start=True).seed_on_start
