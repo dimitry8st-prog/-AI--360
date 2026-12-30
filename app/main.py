@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.exceptions import AppError, UnauthorizedError
 from app.core.logging import get_logger, setup_logging
-from app.db.seed import seed_if_enabled
+from app.db.seed import reject_demo_database, seed_if_enabled
 from app.db.session import dispose_engine, init_engine
 from app.web.middleware import RequestContextMiddleware
 from app.web.routes import api_router
@@ -41,6 +41,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.warning("redis_unavailable")
 
     async with session_factory() as session:
+        if settings.app_env == "prod":
+            await reject_demo_database(session)
         await seed_if_enabled(session, settings.seed_on_start)
         await session.commit()
 

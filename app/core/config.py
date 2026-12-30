@@ -56,8 +56,15 @@ class Settings(BaseSettings):
     @classmethod
     def secret_not_default_in_prod(cls, value: str, info):
         env = info.data.get("app_env") if info.data else None
-        if env == "prod" and value in {"", "replace-with-a-long-random-string", "change-me"}:
+        if env == "prod" and (len(value.strip()) < 32 or value.strip() == "replace-with-a-long-random-string"):
             raise ValueError("SECRET_KEY must be set to a strong value in prod")
+        return value
+
+    @field_validator("seed_on_start")
+    @classmethod
+    def prevent_production_seed(cls, value: bool, info) -> bool:
+        if value and info.data.get("app_env") == "prod":
+            raise ValueError("SEED_ON_START must be disabled in prod")
         return value
 
     @property

@@ -64,3 +64,16 @@ def test_repository_blocks_cross_org():
     assert_org_scope(org_a, org_a)
     with pytest.raises(ForbiddenError):
         assert_org_scope(org_a, org_b)
+
+
+async def test_production_rejects_seeded_database_and_direct_seed(session, monkeypatch):
+    from app.core.config import get_settings
+    from app.db.seed import reject_demo_database, seed_demo
+
+    await reject_demo_database(session)
+    await seed_demo(session)
+    with pytest.raises(RuntimeError, match="Demo organization"):
+        await reject_demo_database(session)
+    monkeypatch.setattr(get_settings(), "app_env", "prod")
+    with pytest.raises(RuntimeError, match="disabled in production"):
+        await seed_demo(session)
