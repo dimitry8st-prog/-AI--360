@@ -53,7 +53,21 @@ def _blocks(module_id: UUID, items: list[dict]) -> list[LearningBlock]:
     return result
 
 
+async def reject_demo_database(session: AsyncSession) -> None:
+    if await session.get(Organization, DEMO_ORG_ID) is not None:
+        raise RuntimeError("Demo organization detected in production")
+    demo_id = await session.scalar(
+        select(User.id).where(User.email.ilike("%@demo.local")).limit(1)
+    )
+    if demo_id is not None:
+        raise RuntimeError("Demo account detected in production")
+
+
 async def seed_demo(session: AsyncSession) -> None:
+    from app.core.config import get_settings
+
+    if get_settings().app_env == "prod":
+        raise RuntimeError("Demo seed is disabled in production")
     for role_id, name, description in SYSTEM_ROLES:
         if await session.get(Role, role_id) is None:
             session.add(Role(id=role_id, name=name, description=description))
